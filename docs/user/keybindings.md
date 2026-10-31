@@ -74,6 +74,15 @@ Combine with `!`, `&&`, `||`, and parentheses:
 
 > Tip: `mod+1`–`mod+9` default to `isDesktop` so they don't hijack browser tabs. Remove that condition in Settings if you want thread jumps on web.
 
+## Switch between recent threads
+
+In the desktop app, hold `Ctrl` and press `Tab` to list your recent threads, most recent first.
+Keep holding `Ctrl` and press `Tab` to move down or `Shift+Tab` to move up, then release `Ctrl` to
+open the highlighted thread. Escape keeps you where you are. The keys are the same on macOS,
+Windows, and Linux. Browsers keep `Ctrl+Tab` for their own tabs, so on the web bind
+**Thread Switcher: Next Recent Thread** and **Thread Switcher: Previous Recent Thread** to other
+keys in Settings → Keybindings.
+
 ## Precedence
 
 The last matching rule in `keybindings.json` wins, even across different commands. Place more specific rules after general ones.
