@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
-import { dismissContextMenu, showContextMenuFallback } from "~/contextMenuFallback";
+import { dismissContextMenu, showContextMenu } from "~/contextMenu";
 import type { RightPanelSurface } from "~/rightPanelStore";
 import { act, render, stubGlobal } from "../../test/render";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
@@ -503,7 +503,7 @@ describe("add surface launcher", () => {
     await using screen = await render(tabs(true));
 
     try {
-      const menuPromise = showContextMenuFallback([{ id: "pin", label: "Pin thread" }]);
+      const menuPromise = showContextMenu([{ id: "pin", label: "Pin thread" }]);
       await expect.element(page.getByRole("menuitem", { name: "Pin thread" })).toBeVisible();
 
       await userEvent.keyboard("f");

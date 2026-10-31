@@ -4,7 +4,7 @@ import { commands, page, userEvent } from "vite-plus/test/browser";
 
 import { COMPOSER_MENTION_DRAG_TYPE } from "~/components/chat/composerMentionDrag";
 import { RightPanelSheet } from "~/components/RightPanelSheet";
-import { dismissContextMenu } from "~/contextMenuFallback";
+import { dismissContextMenu } from "~/contextMenu";
 import { isMacPlatform } from "~/lib/utils";
 import { act, render } from "../../../test/render";
 import FileBrowserPanel from "./FileBrowserPanel";

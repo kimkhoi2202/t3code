@@ -6,8 +6,8 @@ import { render } from "../test/render";
 import {
   dismissContextMenu,
   isContextMenuOpen,
-  showContextMenuFallback,
-} from "./contextMenuFallback";
+  showContextMenu,
+} from "./contextMenu";
 import { createLocalApi } from "./localApi";
 
 const items = [
@@ -50,7 +50,7 @@ const label = () => document.activeElement?.textContent;
 
 it("starts a keyboard-opened menu on its first action and wraps through enabled actions", () => {
   using _fixture = setup();
-  void showContextMenuFallback(items);
+  void showContextMenu(items);
   expect(label()).toBe("Rename");
   press("ArrowUp");
   expect(label()).toBe("Copy");
@@ -64,7 +64,7 @@ it("starts a keyboard-opened menu on its first action and wraps through enabled 
 
 it("opens and cancels one submenu level at a time, then returns to the thread", async () => {
   using fixture = setup();
-  const result = showContextMenuFallback(items);
+  const result = showContextMenu(items);
   press("End");
   const parent = document.activeElement;
   press("ArrowRight");
@@ -83,17 +83,17 @@ it("opens and cancels one submenu level at a time, then returns to the thread", 
 
 it("activates the focused action with Space or Enter", async () => {
   using _fixture = setup();
-  const first = showContextMenuFallback(items);
+  const first = showContextMenu(items);
   press(" ");
   await expect(first).resolves.toBe("rename");
-  const second = showContextMenuFallback(items);
+  const second = showContextMenu(items);
   press("Enter");
   await expect(second).resolves.toBe("rename");
 });
 
 it("closes on Tab and returns focus to the opener so Tab continues from there", async () => {
   using fixture = setup();
-  const result = showContextMenuFallback(items);
+  const result = showContextMenu(items);
   expect(press("Tab").defaultPrevented).toBe(false);
   await expect(result).resolves.toBeNull();
   expect(document.activeElement).toBe(fixture.origin);
@@ -101,7 +101,7 @@ it("closes on Tab and returns focus to the opener so Tab continues from there", 
 
 it("closes without taking focus back when focus moves elsewhere", async () => {
   using _fixture = setup();
-  const result = showContextMenuFallback(items);
+  const result = showContextMenu(items);
   const destination = document.createElement("button");
   document.body.append(destination);
   using _destination = { [Symbol.dispose]: () => destination.remove() };
@@ -112,7 +112,7 @@ it("closes without taking focus back when focus moves elsewhere", async () => {
 
 it("takes thumb Back and Forward presses so the app router stays put", () => {
   using _fixture = setup();
-  void showContextMenuFallback(items);
+  void showContextMenu(items);
   for (const button of [3, 4]) {
     const event = new MouseEvent("mouseup", { button, bubbles: true, cancelable: true });
     document.activeElement!.dispatchEvent(event);
@@ -135,7 +135,7 @@ it("starts a keyboard-sourced menu on its first action when the opener was focus
 
 it("keeps focus on the parent menu when leaving a submenu onto a non-action area", async () => {
   using fixture = setup();
-  const result = showContextMenuFallback(items);
+  const result = showContextMenu(items);
   const parentMenu = document.querySelector<HTMLElement>(
     '[data-context-menu="true"][data-level="0"]',
   )!;
@@ -193,7 +193,7 @@ it("closes an open menu and submenu on Escape before a Base UI dialog beneath it
   await expect.element(openerLocator).toHaveFocus();
   const opener = openerLocator.element() as HTMLButtonElement;
 
-  const result = showContextMenuFallback(items, undefined, "keyboard");
+  const result = showContextMenu(items, undefined, "keyboard");
   press("End");
   const parent = document.activeElement;
   press("ArrowRight");

@@ -14,7 +14,7 @@ import {
   hydrateImagesFromPersisted,
   useComposerDraftStore,
 } from "../../composerDraftStore";
-import { dismissContextMenu, showContextMenuFallback } from "../../contextMenuFallback";
+import { dismissContextMenu, showContextMenu } from "../../contextMenu";
 import { useAttachmentUploadStore } from "../../lib/attachmentUploadQueue";
 import { removeLocalStorageItem } from "../../hooks/useLocalStorage";
 import { isMacPlatform } from "../../lib/utils";
@@ -871,7 +871,7 @@ it("leaves the stash and focus alone on Mod+S while a dialog or context menu is 
       <div role="dialog" aria-modal="false" />
     </>,
   );
-  const menuPromise = showContextMenuFallback([{ id: "pin", label: "Pin" }]);
+  const menuPromise = showContextMenu([{ id: "pin", label: "Pin" }]);
   const menuEl = await vi.waitFor(() => {
     const el = document.querySelector<HTMLElement>('[data-context-menu="true"]');
     expect(el).not.toBeNull();

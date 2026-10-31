@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { dismissContextMenu, showContextMenuFallback } from "../../contextMenuFallback";
+import { dismissContextMenu, showContextMenu } from "../../contextMenu";
 import { act, render } from "../../../test/render";
 import { AppRouteModal } from "../AppRouteModal";
 import { SidebarProvider } from "../ui/sidebar";
@@ -116,7 +116,7 @@ it("ignores / and Mod+F while a fallback context menu is open", async () => {
   const contextMenu = page.getByRole("menu", { name: "Context menu" });
   const search = page.getByRole("combobox", { name: "Search settings" });
 
-  void showContextMenuFallback([{ id: "unarchive", label: "Unarchive" }]);
+  void showContextMenu([{ id: "unarchive", label: "Unarchive" }]);
   await expect.element(contextMenu).toHaveFocus();
 
   await userEvent.keyboard("/");

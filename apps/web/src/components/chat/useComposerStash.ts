@@ -38,7 +38,7 @@ import {
   removeInlineContextReference,
 } from "~/lib/composerContextReferences";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
-import { isContextMenuOpen } from "../../contextMenuFallback";
+import { isContextMenuOpen } from "../../contextMenu";
 import { pendingDraftWork } from "./pendingDraftWork";
 import { countPreparingComposerImages } from "./preparingComposerImages";
 import {
