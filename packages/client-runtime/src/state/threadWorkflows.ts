@@ -8,6 +8,7 @@ import { copySorted } from "@t3tools/shared/Array";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import { mFallback, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
+import { planQueuedRunMerge } from "@t3tools/shared/queuedRunMerge";
 
 import { compactionBlocksSteering } from "./composerDispatch.ts";
 import type { ThreadStructure } from "./models.ts";
@@ -45,6 +46,8 @@ export interface ThreadQueueWorkflowState {
   /** The active run is a compaction, so promoting a queued message stops it instead of steering. */
   readonly promoteSkipsCompaction: boolean;
   readonly canSendNow: boolean;
+  /** At least two neighbouring queued messages can become one. */
+  readonly canMergeQueuedRuns: boolean;
 }
 
 export function resolveActiveThreadRun(projection: Pick<Projection, "runs">): Run | null {
@@ -237,6 +240,7 @@ export function deriveThreadQueueWorkflowState(
         (capabilities === undefined || canSteer)) ||
       (hasSteerableProviderTurn && canSteer),
     promoteSkipsCompaction,
+    canMergeQueuedRuns: planQueuedRunMerge(queuedRuns).length > 0,
   };
 }
 

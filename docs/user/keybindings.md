@@ -14,6 +14,7 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 | Opposite queue/steer action | `mod+Enter`       | Uses the non-default follow-up behavior while a turn runs.         |
 | Start thread in background  | `mod+Alt+Enter`   | Also `mod+Enter` in a new thread; opens a fresh draft immediately. |
 | Send first queued message   | `mod+Shift+Enter` | Steers if running, or starts a turn if stopped.                    |
+| Merge queued messages       | `mod+Shift+U`     | Combines the queue into one queued message without sending it.     |
 | Pick model                  | `mod+shift+m`     | `mod+shift+up/down` switches providers inside the picker.          |
 | Pick host / environment     | `mod+shift+h`     | Bind **Composer: Cycle Host** to step without a menu.              |
 | Pick effort                 | `mod+shift+e`     | Bind **Increase/Decrease Effort** to step without a menu.          |
