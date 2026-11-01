@@ -85,6 +85,7 @@ import {
   buildWhenVariableOptions,
   commandLabel,
   DEFAULT_WHEN_VARIABLE,
+  filterUnassignedCommands,
   isKnownWhenVariable,
   keybindingConflictLabels,
   keybindingFromKeyboardEvent,
@@ -1153,13 +1154,15 @@ function KeybindingSettingsRow(props: KeybindingRowProps) {
 
 function useNewKeybindingDraft({
   allRows,
+  initialCommand = "",
   onSave,
 }: {
   allRows: ReadonlyArray<KeybindingRow>;
+  initialCommand?: KeybindingCommand | "";
   onSave: (input: ServerUpsertKeybindingInput) => void;
 }) {
   const m = useMessages();
-  const [commandDraft, setCommandDraft] = useState<KeybindingCommand | "">("");
+  const [commandDraft, setCommandDraft] = useState(initialCommand);
   const [draft, setDraft] = useReducer(keybindingRowDraftReducer, {
     keyDraft: "",
     whenDraft: undefined,
@@ -1191,7 +1194,9 @@ function useNewKeybindingDraft({
   };
 
   const captureKeybinding = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Tab" && !isRecording) return;
+    // Focus starts recording here, so bare Tab has to stay free to leave the field.
+    const isChord = isRecording && (event.metaKey || event.ctrlKey || event.altKey);
+    if (event.key === "Tab" && !isChord) return;
     event.preventDefault();
     // An unhandled Escape closes the settings page.
     if (event.key === "Escape") event.stopPropagation();
@@ -1351,18 +1356,23 @@ function NewKeybindingWhen({
 }) {
   const gt = useGT();
   return (
-    <WhenClauseControl
-      editLabel={
-        draft.commandLabelText === null
-          ? gt`Edit when clause for new keybinding`
-          : gt`Edit when clause for ${{ command: draft.commandLabelText }}`
-      }
-      expression={draft.whenDraftExpression}
-      value={draft.whenDraft}
-      variables={variables}
-      onChange={(whenDraft) => draft.setDraft({ whenDraft })}
-      onValidityChange={(isWhenDraftValid) => draft.setDraft({ isWhenDraftValid })}
-    />
+    <span className="flex h-6 items-center gap-1.5">
+      <span className="text-xs leading-none text-muted-foreground/70">
+        {gt({ context: "heading for keybinding conditions" })`When`}
+      </span>
+      <WhenClauseControl
+        editLabel={
+          draft.commandLabelText === null
+            ? gt`Edit when clause for new keybinding`
+            : gt`Edit when clause for ${{ command: draft.commandLabelText }}`
+        }
+        expression={draft.whenDraftExpression}
+        value={draft.whenDraft}
+        variables={variables}
+        onChange={(whenDraft) => draft.setDraft({ whenDraft })}
+        onValidityChange={(isWhenDraftValid) => draft.setDraft({ isWhenDraftValid })}
+      />
+    </span>
   );
 }
 
@@ -1406,14 +1416,7 @@ function NewKeybindingSettingsRow(props: NewKeybindingProps) {
     <SettingsRow
       className="bg-muted/15"
       title={gt`New keybinding`}
-      description={
-        <span className="flex h-6 items-center gap-1.5">
-          <span className="text-xs leading-none text-muted-foreground/70">
-            {gt({ context: "heading for keybinding conditions" })`When`}
-          </span>
-          <NewKeybindingWhen draft={draft} variables={variables} />
-        </span>
-      }
+      description={<NewKeybindingWhen draft={draft} variables={variables} />}
       control={
         <div className="flex flex-wrap items-center gap-2">
           <NewKeybindingCommandSelect
@@ -1428,6 +1431,43 @@ function NewKeybindingSettingsRow(props: NewKeybindingProps) {
             {isSaving ? gt`Saving` : gt({ context: "verb" })`Save`}
           </Button>
           <NewKeybindingCancelIcon isSaving={isSaving} onCancel={onCancel} />
+        </div>
+      }
+    />
+  );
+}
+
+function UnassignedKeybindingRow({
+  command,
+  allRows,
+  variables,
+  isSaving,
+  onSave,
+}: {
+  command: KeybindingCommand;
+  allRows: ReadonlyArray<KeybindingRow>;
+  variables: ReadonlyArray<WhenVariableOption>;
+  isSaving: boolean;
+  onSave: (input: ServerUpsertKeybindingInput) => void;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const draft = useNewKeybindingDraft({ allRows, initialCommand: command, onSave });
+
+  return (
+    <SettingsRow
+      className="rounded-none"
+      title={commandLabel(command, m)}
+      description={<NewKeybindingWhen draft={draft} variables={variables} />}
+      control={
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <KeybindingConflictWarning labels={draft.conflictLabels} />
+          {draft.canSave ? (
+            <Button size="sm" disabled={isSaving} onClick={draft.save}>
+              {isSaving ? gt`Saving` : gt({ context: "verb" })`Save`}
+            </Button>
+          ) : null}
+          <NewKeybindingKeyInput draft={draft} className="w-44" />
         </div>
       }
     />
@@ -1555,6 +1595,7 @@ export function KeybindingsSettingsPanel() {
   const whenVariables = buildWhenVariableOptions();
   const { commandOptions, allRows } = useKeybindingCatalog();
   const rows = filterKeybindingRows(allRows, query, m);
+  const unassignedCommands = filterUnassignedCommands(commandOptions, allRows, query, m);
   const groups = groupKeybindingRows(rows);
   // Building every row takes a long frame, so the page opens at once and the list fills in
   // without blocking input. A search the user types renders the same way.
@@ -1765,13 +1806,28 @@ export function KeybindingsSettingsPanel() {
             savingCommand={savingCommand}
             {...rowActions}
           />
-        ) : (
+        ) : null}
+        {unassignedCommands.length > 0 ? (
+          <SettingsSection id="keybindings-unassigned" title={gt`Unassigned`}>
+            {unassignedCommands.map((command) => (
+              <UnassignedKeybindingRow
+                key={command}
+                command={command}
+                allRows={allRows}
+                variables={whenVariables}
+                isSaving={savingCommand === command}
+                onSave={saveKeybinding}
+              />
+            ))}
+          </SettingsSection>
+        ) : null}
+        {shownGroups !== null && shownGroups.length === 0 && unassignedCommands.length === 0 ? (
           <SettingsGroup>
             <div className="px-4 py-12 text-center text-sm text-muted-foreground">
               <T>No keybindings match your search.</T>
             </div>
           </SettingsGroup>
-        )}
+        ) : null}
       </div>
     </SettingsPageContainer>
   );
