@@ -135,6 +135,7 @@ function KeybindingsSearchInput({
       {/* Native search inputs clear on Escape even during IME composition. */}
       <InputGroupInput
         ref={inputRef}
+        data-settings-page-search=""
         type="text"
         role="searchbox"
         enterKeyHint="search"

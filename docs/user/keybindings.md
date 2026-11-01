@@ -1,6 +1,6 @@
 # Keybindings
 
-Customize keyboard shortcuts in **Settings → Keybindings** on web and desktop. That page lists every available command ID and default binding. A search there also finds commands with no shortcut yet, so you can bind one on the spot.
+Customize keyboard shortcuts in **Settings → Keybindings** on web and desktop. That page lists every available command ID and default binding. Press `mod+f` there to search them. A search also finds commands with no shortcut yet, so you can bind one on the spot.
 
 To free a default shortcut, choose **Unassign** from its row menu (**Reset to default** restores it).
 
