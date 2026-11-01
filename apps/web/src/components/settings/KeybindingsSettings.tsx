@@ -145,10 +145,10 @@ function KeybindingsSearchInput({
           if (!isBareEscape(event) || event.nativeEvent.isComposing || event.keyCode === 229)
             return;
           event.preventDefault();
-          if (query.length > 0 || event.repeat) {
-            event.stopPropagation();
-            onChange("");
-          } else event.currentTarget.blur();
+          // An unhandled Escape closes the settings page.
+          event.stopPropagation();
+          if (query.length > 0 || event.repeat) onChange("");
+          else event.currentTarget.blur();
         }}
         placeholder={gt`Search keybindings`}
         aria-label={gt`Search keybindings`}
