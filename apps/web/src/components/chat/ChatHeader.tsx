@@ -16,13 +16,16 @@ import { ChevronDownIcon } from "lucide-react";
 import {
   memo,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type Ref,
 } from "react";
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
+import type { ThreadMenuCommand } from "../threadActionMenu.logic";
 import { Badge } from "../ui/badge";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
@@ -47,7 +50,13 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+export interface ChatHeaderHandle {
+  /** Returns false with no thread to act on, leaving the key alone. */
+  runThreadCommand(command: ThreadMenuCommand): boolean;
+}
+
 interface ChatHeaderProps {
+  ref?: Ref<ChatHeaderHandle>;
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
   activeThreadTitle: string;
@@ -73,6 +82,7 @@ function resolveRenameCommit(input: {
 }
 
 export const ChatHeader = memo(function ChatHeader({
+  ref,
   activeThreadEnvironmentId,
   activeThreadId,
   activeThreadTitle,
@@ -202,18 +212,29 @@ export const ChatHeader = memo(function ChatHeader({
       }
     });
   };
-  const { openMenu, closeMenu } = useThreadActionMenu({
+  const { openMenu, closeMenu, runCommand } = useThreadActionMenu({
     threadRef: isServerThread ? activeThreadRef : null,
     projectCwd: activeProjectCwd,
     onStartRename: startRename,
     onFind: onFindInThread,
     canShareWithGuest,
   });
+  const titleButtonRef = useRef<HTMLButtonElement | null>(null);
+  const titleMenuPosition = () => {
+    // Renaming swaps the title button for an input.
+    const rect = (
+      titleButtonRef.current ?? breadcrumbContainerRef.current
+    )?.getBoundingClientRect();
+    return rect ? { x: rect.left, y: rect.bottom + 4 } : undefined;
+  };
   const openMenuFromTitle = (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (isTrailingDoubleClick(event.detail)) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    openMenu({ x: rect.left, y: rect.bottom + 4 }, contextMenuSourceOf(event));
+    const position = titleMenuPosition();
+    if (position) openMenu(position, contextMenuSourceOf(event));
   };
+  useImperativeHandle(ref, () => ({
+    runThreadCommand: (command) => runCommand(command, titleMenuPosition()),
+  }));
   const handleTitleDoubleClick = (event: ReactMouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if ((event.target as HTMLElement).closest("[data-thread-title-chevron]") !== null) return;

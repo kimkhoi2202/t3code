@@ -11,6 +11,7 @@ import {
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
+  type ContextMenuItem,
   type ScopedThreadRef,
   type ThreadId,
   type ContextMenuSource,
@@ -22,9 +23,11 @@ import { pickSnoozePreset, resolveSnoozePresets } from "../components/Sidebar.sn
 import {
   buildThreadActionMenuItems,
   canMarkLatestRunUnread,
+  findThreadMenuEntry,
   isThreadTriageAction,
   threadActionRequiresOperate,
   type ThreadActionMenuId,
+  type ThreadMenuCommand,
 } from "../components/threadActionMenu.logic";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
@@ -57,6 +60,11 @@ import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
+
+interface MenuPosition {
+  readonly x: number;
+  readonly y: number;
+}
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -258,11 +266,22 @@ export function useThreadActionMenu(input: {
           return;
         }
         case "auto-settle:enabled":
-        case "auto-settle:disabled":
-          await reportFailure(m(msg("Failed to update auto-settle")), () =>
-            setThreadAutoSettle(threadRef, action === "auto-settle:enabled"),
-          );
+        case "auto-settle:disabled": {
+          const enabled = action === "auto-settle:enabled";
+          const result = await setThreadAutoSettle(threadRef, enabled);
+          if (result._tag === "Success") {
+            toastManager.add({
+              type: "success",
+              title: enabled
+                ? m(msg("Auto-settle follows settings"))
+                : m(msg("Auto-settle off for this thread")),
+              description: thread.title,
+            });
+          } else if (!isAtomCommandInterrupted(result)) {
+            failureToast(m(msg("Failed to update auto-settle")), squashAtomCommandFailure(result));
+          }
           return;
+        }
         case "rename":
           onStartRename?.();
           return;
@@ -387,27 +406,52 @@ export function useThreadActionMenu(input: {
     return { items, run };
   };
 
-  const openMenu = (position: { x: number; y: number }, source?: ContextMenuSource) => {
-    void (async () => {
-      const api = readLocalApi();
-      if (!api || threadRef === null) return;
-      const menu = readMenu();
-      if (!menu) {
-        failureToast(
-          m(msg("Thread actions unavailable")),
-          new Error(m(msg("This thread has not loaded yet."))),
-        );
-        return;
-      }
-      const clicked = await settlePromise(() => api.contextMenu.show(menu.items, position, source));
-      if (clicked._tag === "Failure" || clicked.value === null) return;
-      await menu.run(clicked.value);
-    })();
+  const showMenu = async (
+    menu: NonNullable<ReturnType<typeof readMenu>>,
+    entries: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>>,
+    position: MenuPosition | undefined,
+    source?: ContextMenuSource,
+  ) => {
+    const api = readLocalApi();
+    if (!api) return;
+    const clicked = await settlePromise(() => api.contextMenu.show(entries, position, source));
+    if (clicked._tag === "Failure" || clicked.value === null) return;
+    await menu.run(clicked.value);
+  };
+
+  const openMenu = (position: MenuPosition, source?: ContextMenuSource) => {
+    if (!readLocalApi() || threadRef === null) return;
+    const menu = readMenu();
+    if (!menu) {
+      failureToast(
+        m(msg("Thread actions unavailable")),
+        new Error(m(msg("This thread has not loaded yet."))),
+      );
+      return;
+    }
+    void showMenu(menu, menu.items, position, source);
+  };
+
+  const runCommand = (command: ThreadMenuCommand, position: MenuPosition | undefined) => {
+    const menu = readMenu();
+    if (!menu) return false;
+    const entry = findThreadMenuEntry(menu.items, command);
+    if (!entry || entry.disabled) {
+      failureToast(
+        m(msg("Thread action unavailable")),
+        new Error(m(msg("That action isn't available for this thread right now."))),
+      );
+    } else if (entry.children) {
+      void showMenu(menu, entry.children, position);
+    } else {
+      void menu.run(entry.id);
+    }
+    return true;
   };
 
   const closeMenu = () => {
     void readLocalApi()?.contextMenu.close();
   };
 
-  return { openMenu, closeMenu, readMenu };
+  return { openMenu, closeMenu, readMenu, runCommand };
 }
