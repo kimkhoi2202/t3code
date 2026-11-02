@@ -124,7 +124,7 @@ Dictate into the composer with the microphone button or `mod+shift+d` (web and d
 Queued messages appear at the end of the thread (web/desktop) or above the composer (mobile). From a queued message you can:
 
 - **Send now**: Injects it immediately into a running turn (or moves a slash command to the front of the queue).
-- **Edit**: Opens the message and its attachments in the composer without losing your existing draft.
+- **Edit**: Opens the message and its attachments in the composer without losing your existing draft. While you edit, the queue waits at that message: the current turn finishes, but that message and the ones behind it don't start until you save or cancel. An edit left open shows **Paused while editing** with **Resume**.
 - **Remove**: Cancels the queued message.
 
 **Merge queued messages** (`mod+Shift+U` on web and desktop, or the button in the mobile queue sheet) turns the queue into one queued message without sending anything. Text, quotes, attachments, and context chips carry over in order. Commands such as `/compact`, messages from guests, agents, or automations, and messages for a different model or effort stay separate, and nothing moves past them. A merge can't be undone.

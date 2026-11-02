@@ -53,6 +53,8 @@ const mocks = await vi.hoisted(async () => {
     promoteCommand: {},
     cancelQueuedRun: vi.fn<(value: unknown) => Promise<{ readonly _tag: "Success" | "Failure" }>>(),
     cancelCommand: {},
+    pauseCommand: {},
+    setQueuedRunEditPause: vi.fn(async (_value: unknown) => ({ _tag: "Success" as const })),
     // The projection's runs per thread, written by each test to stand in for the server.
     threadRuns: Atom.family((_key: string) =>
       Atom.make<ReadonlyArray<RunStatus> | null>(null).pipe(Atom.keepAlive),
@@ -66,7 +68,9 @@ vi.mock("../../state/use-atom-command", () => ({
       ? mocks.promoteQueuedRun
       : command === mocks.cancelCommand
         ? mocks.cancelQueuedRun
-        : mocks.editQueuedRun,
+        : command === mocks.pauseCommand
+          ? mocks.setQueuedRunEditPause
+          : mocks.editQueuedRun,
 }));
 
 vi.mock("../../hooks/useSettings", () => ({
@@ -84,6 +88,7 @@ vi.mock("../../state/threads", async () => {
       editQueuedRun: {},
       promoteQueuedRun: mocks.promoteCommand,
       cancelQueuedRun: mocks.cancelCommand,
+      setQueuedRunEditPause: mocks.pauseCommand,
     },
     environmentThreadDetails: {
       statusAtom: () => Atom.make("ready"),

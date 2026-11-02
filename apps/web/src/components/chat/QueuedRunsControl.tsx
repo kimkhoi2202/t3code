@@ -100,6 +100,8 @@ export function QueuedRunsControl({
     Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments">
   >;
   readonly editingRunId: RunId | null;
+  /** A run whose edit pause this client is lifting; the server has yet to confirm it. */
+  readonly releasingRunId: RunId | null;
   /** Set while something else holds the composer, such as an open question. */
   readonly workspaceMissing?: boolean;
   readonly editBlockedReason: string | null;
@@ -118,6 +120,7 @@ export function QueuedRunsControl({
   const resume = useAtomCommand(threadEnvironment.resumeThreadQueue);
   const cancel = useAtomCommand(threadEnvironment.cancelQueuedRun);
   const merge = useAtomCommand(threadEnvironment.mergeQueuedRuns);
+  const setEditPause = useAtomCommand(threadEnvironment.setQueuedRunEditPause);
   const [showAll, setShowAll] = useState(false);
   const queueListId = useId();
   const [busyRunId, setBusyRunId] = useState<RunId | null>(null);
@@ -160,6 +163,7 @@ export function QueuedRunsControl({
       text,
       // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
       editable: context?.guest === undefined,
+      pausedForEdit: run.queuePausedForEdit === true && run.id !== props.releasingRunId,
       attachments,
       thumbnails: attachments.filter(isImageAttachment).map<ChatImageAttachment>((attachment) => {
         const previewUrl = queuedImageUrlById.get(attachment.id);
@@ -181,6 +185,7 @@ export function QueuedRunsControl({
       serverIndex: null,
       text: message.text,
       editable: true,
+      pausedForEdit: false,
       attachments: [] as ReadonlyArray<ContractChatAttachment>,
       thumbnails: (message.attachments ?? []).filter(isImageAttachment),
       pending: true,
@@ -281,6 +286,15 @@ export function QueuedRunsControl({
     await cancel({
       environmentId: props.environmentId,
       input: { threadId: props.threadId, runId },
+    });
+    setBusyRunId(null);
+  };
+
+  const resumeAfterEdit = async (runId: RunId) => {
+    setBusyRunId(runId);
+    await setEditPause({
+      environmentId: props.environmentId,
+      input: { threadId: props.threadId, runId, paused: false },
     });
     setBusyRunId(null);
   };
@@ -401,6 +415,27 @@ export function QueuedRunsControl({
                   </>
                 ) : (
                   <>
+                    {/* An edit open elsewhere: on another device, or here before a reload. */}
+                    {item.pausedForEdit && item.runId !== null ? (
+                      <>
+                        <span className="px-1 text-foreground">Paused while editing</span>
+                        <SharedTooltipTrigger
+                          render={
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              disabled={busyRunId !== null}
+                              onClick={() => {
+                                if (item.runId !== null) void resumeAfterEdit(item.runId);
+                              }}
+                            />
+                          }
+                          label="Continue the queue with this message as it is"
+                        >
+                          Resume
+                        </SharedTooltipTrigger>
+                      </>
+                    ) : null}
                     {/* The span keeps the tooltip, and its reason, on a disabled button. */}
                     <SharedTooltipTrigger
                       render={<span className="flex shrink-0" />}
@@ -465,30 +500,30 @@ export function QueuedRunsControl({
       {collapsible || showMerge ? (
         <div className="flex items-center gap-3 self-end pe-1 text-xs pointer-coarse:[&_[data-slot=inline-button]]:relative pointer-coarse:[&_[data-slot=inline-button]]:after:absolute pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-x-1.5 pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-y-3.5">
           {showMerge ? (
-            <Tooltip>
-              {/* The span keeps the tooltip, and its reason, on a disabled button. */}
-              <TooltipTrigger render={<span className="flex shrink-0" />}>
-                <InlineButton
-                  tone="muted"
-                  disabled={!canMergeNow}
-                  // Keep the composer focused; keyboard activation still works.
-                  onPointerDown={(event) => event.preventDefault()}
-                  onClick={() => void mergeQueue()}
-                >
-                  <MergeIcon aria-hidden className="me-0.5 size-3.5" />
-                  <T>Merge queued messages</T>
-                </InlineButton>
-              </TooltipTrigger>
-              <TooltipPopup>
-                {props.editingRunId !== null
+            <SharedTooltipTrigger
+              // The span keeps the tooltip, and its reason, on a disabled button.
+              render={<span className="flex shrink-0" />}
+              label={
+                props.editingRunId !== null
                   ? gt`Finish editing to merge queued messages`
                   : workflow?.canMergeQueuedRuns !== true
                     ? gt`Nothing to merge. Commands, guest and automated messages, and messages using a different model stay separate.`
                     : props.mergeShortcutLabel
                       ? gt`Combine into one queued message without sending (${{ shortcut: props.mergeShortcutLabel }}). Commands, guest and automated messages, and messages using a different model stay separate.`
-                      : gt`Combine into one queued message without sending. Commands, guest and automated messages, and messages using a different model stay separate.`}
-              </TooltipPopup>
-            </Tooltip>
+                      : gt`Combine into one queued message without sending. Commands, guest and automated messages, and messages using a different model stay separate.`
+              }
+            >
+              <InlineButton
+                tone="muted"
+                disabled={!canMergeNow}
+                // Keep the composer focused; keyboard activation still works.
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => void mergeQueue()}
+              >
+                <MergeIcon aria-hidden className="me-0.5 size-3.5" />
+                <T>Merge queued messages</T>
+              </InlineButton>
+            </SharedTooltipTrigger>
           ) : null}
           {collapsible ? (
             <InlineButton
