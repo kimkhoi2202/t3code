@@ -271,3 +271,26 @@ it("focuses the citation comment button on Shift+Tab after saving a citation com
 
   await expect.element(screen.getByRole("button", { name: "Edit citation comment" })).toHaveFocus();
 });
+
+it("removes a new Cite saved without a comment", async () => {
+  const editorRef = createRef<ComposerPromptEditorHandle>();
+  await using screen = await render(<Composer question={false} editorRef={editorRef} />);
+  const sourceAnchor = findAssistantCitationSourceAnchor(document, citation);
+  if (!sourceAnchor) throw new Error("Citation source did not resolve");
+  await act(async () =>
+    editorRef.current?.requestCitationComment({
+      previousValue: "See ",
+      value: promptBefore,
+      citationStart: "See ".length,
+      sourceAnchor,
+      insertedSpaces: { before: false, after: true },
+    }),
+  );
+
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector("output")?.dataset.prompt).toBe("See "),
+  );
+  await expect.element(page.getByLabelText("Add comment to citation")).not.toBeInTheDocument();
+});
