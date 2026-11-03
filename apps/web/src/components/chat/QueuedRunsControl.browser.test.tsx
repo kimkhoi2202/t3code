@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
   workflow: null as unknown,
   commandResult: undefined as unknown,
   commandCalls: 0,
+  command: vi.fn(async (_request: unknown) => undefined),
 }));
 
 vi.mock(import("@t3tools/client-runtime/state/thread-workflows"), async (importOriginal) => ({
@@ -75,8 +76,9 @@ vi.mock(import("../../state/threads"), async (importOriginal) => {
 
 vi.mock(import("../../state/use-atom-command"), async (importOriginal) => ({
   ...(await importOriginal()),
-  useAtomCommand: (() => async () => {
+  useAtomCommand: (() => async (request: unknown) => {
     state.commandCalls += 1;
+    await state.command(request);
     return state.commandResult;
   }) as never,
 }));
@@ -102,6 +104,7 @@ function setup() {
   state.workflow = null;
   state.commandResult = undefined;
   state.commandCalls = 0;
+  state.command.mockClear();
 }
 
 const baseProps = {
@@ -557,4 +560,33 @@ it("shares the hover tooltip between Remove and Edit and keeps it when Edit is d
   await act(() => vi.advanceTimersByTime(1));
   expect(page.getByText("Edit in the composer").element()).toBeVisible();
   expect(page.getByText("Remove from queue").query()).toBeNull();
+});
+
+it("moves a queued message up or down with its grip's arrow keys", async () => {
+  setup();
+  state.workflow = {
+    activeRun: { id: "run:active" },
+    canReorder: true,
+    queuedRuns: ["first", "second", "third"].map((id) => ({
+      run: { id: `run:${id}`, userMessageId: `message:${id}` },
+      text: id,
+      attachments: [],
+    })),
+  };
+  await using _screen = await renderQueue();
+  const reorder = (runId: string, beforeRunId: string | null) => ({
+    environmentId: baseProps.environmentId,
+    input: { threadId: baseProps.threadId, runId, beforeRunId },
+  });
+
+  await page.getByRole("button", { name: /^Reorder queued message 2 of 3/ }).click();
+  await userEvent.keyboard("{ArrowUp}");
+  await vi.waitFor(() =>
+    expect(state.command).toHaveBeenLastCalledWith(reorder("run:second", "run:first")),
+  );
+
+  await userEvent.keyboard("{ArrowDown}");
+  await vi.waitFor(() =>
+    expect(state.command).toHaveBeenLastCalledWith(reorder("run:second", null)),
+  );
 });
