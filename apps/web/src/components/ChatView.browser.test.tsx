@@ -332,6 +332,12 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   await userEvent.click(page.getByRole("button", { name: issue.key, exact: true }));
   await vi.waitFor(() => expect(issueScroller().scrollTop).toBe(issueScrollTop));
   await act(() => useRightPanelStore.getState().close(scopeThreadRef(ENVIRONMENT_ID, linked.id)));
+  // This fork starts Thread details closed.
+  await act(() =>
+    useRightPanelStore
+      .getState()
+      .setThreadPanelOpen(scopeThreadRef(ENVIRONMENT_ID, linked.id), "inline", true),
+  );
   await expect
     .element(
       page.getByRole("region", { name: "Thread details" }).getByRole("link", {
