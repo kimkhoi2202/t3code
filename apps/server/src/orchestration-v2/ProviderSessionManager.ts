@@ -59,6 +59,7 @@ import * as ProjectService from "../project/ProjectService.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import {
   EMPTY_MCP_PROVIDER_SESSION_TOOLS,
+  type McpProviderSessionConfig,
   type McpProviderSessionTools,
 } from "@t3tools/provider-core/server/mcpSession";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -68,6 +69,8 @@ import {
   expandEnvironmentReferences,
 } from "../mcp/mcpEnvironmentReferences.ts";
 import { readLoginShellVariables } from "../os-jank.ts";
+import * as CuaDriver from "../cua/CuaDriver.ts";
+import * as BrowserTabs from "../mcp/BrowserTabs.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
@@ -528,6 +531,40 @@ export const layerWithOptions = (
         }
         return agentTools(expanded.servers, tools.disabledSkills);
       });
+      /**
+       * The environment's managed computer use. Optional for the same reason
+       * as settings; acquiring it returns nothing while the setting is off.
+       */
+      const cuaDriver = yield* Effect.serviceOption(CuaDriver.CuaDriver);
+      const browserTabs = yield* Effect.serviceOption(BrowserTabs.BrowserTabs);
+      /**
+       * Records the thread's session with the managed Cua Driver, when it is
+       * running. A session prepared while it is off keeps its stale answer
+       * until its next prepare, like the browser and device capabilities.
+       */
+      const setMcpSession = Effect.fn("ProviderSessionManagerV2.setMcpSession")(function* (
+        config: McpProviderSessionConfig,
+      ) {
+        const cua = Option.isSome(cuaDriver) ? yield* cuaDriver.value.acquire : Option.none();
+        const tabs = Option.isSome(browserTabs)
+          ? yield* browserTabs.value.server
+          : Option.none<BrowserTabs.BrowserTabsMcpServer>();
+        const { cuaDriver: _cua, browserTabs: _tabs, ...rest } = config;
+        yield* mcpSessions.set({
+          ...rest,
+          ...(Option.isSome(cua) ? { cuaDriver: cua.value } : {}),
+          ...(Option.isSome(tabs)
+            ? {
+                browserTabs: {
+                  command: tabs.value.command,
+                  args: tabs.value.args,
+                  env: tabs.value.env,
+                  browserName: tabs.value.browserName,
+                },
+              }
+            : {}),
+        });
+      });
       const eventSink = yield* EventSink.EventSinkV2;
       const commandOutput = yield* CommandOutputHub.CommandOutputHub;
       const promptSuggestionStore = yield* SubscriptionRef.make<
@@ -760,7 +797,7 @@ export const layerWithOptions = (
                   ) {
                     // The credential stays; the user's tools are re-read on
                     // every prepare so a reopened process picks up an edit.
-                    yield* mcpSessions.set({ ...existing, tools });
+                    yield* setMcpSession({ ...existing, tools });
                     return { mcpCredentialId: existing.providerSessionId, issued: false };
                   }
                   dropMcpCredentialReservation(threadId, existing.providerSessionId);
@@ -773,7 +810,7 @@ export const layerWithOptions = (
                   capabilities,
                   subagent,
                 });
-                yield* mcpSessions.set({
+                yield* setMcpSession({
                   ...credential.config,
                   tools,
                   hasPendingWake: projectionStore

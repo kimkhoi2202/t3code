@@ -71,9 +71,14 @@ import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
 import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
+import {
+  cuaCallContext,
+  mcpToolPresentation,
+} from "@t3tools/provider-core/server/mcpToolPresentation";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
 import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
 import {
@@ -404,6 +409,12 @@ interface ThreadState {
     | undefined;
   /** The user's MCP servers OpenCode may hold for this thread, kept until a removal succeeds. */
   userMcp: Array<{ readonly name: string; readonly directory: string }>;
+  /** The managed Cua Driver as registered for this thread; `socket` names its command. */
+  cua: { readonly name: string; readonly directory: string; readonly socket: string } | undefined;
+  /** Browser tabs as registered for this thread. */
+  browserTabs:
+    | { readonly name: string; readonly directory: string; readonly socket: string }
+    | undefined;
   instructions: string | undefined;
 }
 
@@ -449,6 +460,14 @@ export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId:
   return `t3-code-${Hex.encode(digest).slice(0, 16)}`;
 });
 
+/** The thread's managed Cua Driver, registered beside its T3 server under the same rules. */
+const cuaMcpServerName = (t3ServerName: string) =>
+  t3ServerName.replace(/^t3-code-/u, "cua-driver-");
+
+/** The thread's browser tabs server, registered the same way. */
+const browserTabsMcpServerName = (t3ServerName: string) =>
+  t3ServerName.replace(/^t3-code-/u, "chrome-devtools-");
+
 /**
  * The user's servers are registered per directory like T3's own, so each
  * thread registers its own copies under `t3u-<thread digest>-<name>` (at most
@@ -472,12 +491,19 @@ const mcpRules = (
   mcpServerName: string | null,
   userMcpServers: ReadonlyArray<string>,
   staleUserMcpServers: ReadonlyArray<string>,
+  computerUse: boolean,
+  browserTabs: boolean,
 ): ReadonlyArray<Rule> => [
   ...(mcpServerName === null
     ? []
     : [
         { action: "t3-code-*", resource: "*", effect: "deny" as const },
         { action: `${mcpServerName}_*`, resource: "*", effect: "allow" as const },
+        // Cua Driver and browser tabs are registered per directory too, allowed only while attached.
+        rule("cua-driver-*", "deny"),
+        ...(computerUse ? [rule(`${cuaMcpServerName(mcpServerName)}_*`, "allow")] : []),
+        rule("chrome-devtools-*", "deny"),
+        ...(browserTabs ? [rule(`${browserTabsMcpServerName(mcpServerName)}_*`, "allow")] : []),
       ]),
   // Registrations are shared per directory, so another thread's user servers
   // are denied even when this thread has none of its own.
@@ -506,6 +532,8 @@ const sessionRules = (
   grants: ReadonlyArray<Rule>,
   mcpServerName: string | null,
   userTools: UserToolRules,
+  computerUse = false,
+  browserTabs = false,
 ): ReadonlyArray<Rule> => [
   ...(policy.runtimeMode === "full-access"
     ? [rule("*", "allow")]
@@ -527,7 +555,13 @@ const sessionRules = (
   // Plan edits are re-allowed only for plan paths; free-tier sessions refuse denied shell/read.
   ...(policy.interactionMode === "plan" ? [rule("edit", "deny")] : []),
   ...paths,
-  ...mcpRules(mcpServerName, userTools.mcpServers, userTools.staleMcpServers),
+  ...mcpRules(
+    mcpServerName,
+    userTools.mcpServers,
+    userTools.staleMcpServers,
+    computerUse,
+    browserTabs,
+  ),
   // Skills the user switched off follow every allow, including saved grants.
   ...userTools.disabledSkills.map((name): Rule => ({
     action: "skill",
@@ -998,6 +1032,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       externalPrompts: new Map(),
       mcp: undefined,
       userMcp: [],
+      cua: undefined,
+      browserTabs: undefined,
       instructions: undefined,
     });
 
@@ -1588,7 +1624,34 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
               : undefined,
         },
       );
-      yield* emit({ type: "turn_item.updated", driver, turnItem });
+      // OpenCode names the thread's Cua tools `cua-driver-<thread>_<tool>`.
+      const cuaPrefix = state.cua === undefined ? undefined : `${state.cua.name}_`;
+      const cuaTool =
+        cuaPrefix !== undefined && tool.name.startsWith(cuaPrefix)
+          ? tool.name.slice(cuaPrefix.length)
+          : undefined;
+      yield* emit({
+        type: "turn_item.updated",
+        driver,
+        turnItem:
+          cuaTool === undefined || turnItem.type !== "dynamic_tool"
+            ? turnItem
+            : {
+                ...turnItem,
+                ...mcpToolPresentation({
+                  serverName: McpProviderSession.CUA_MCP_SERVER_NAME,
+                  toolName: cuaTool,
+                  ...cuaCallContext({
+                    serverName: McpProviderSession.CUA_MCP_SERVER_NAME,
+                    toolName: cuaTool,
+                    threadId: turnItem.threadId,
+                    status: turnItem.status,
+                    args: tool.input,
+                    result: result?.output,
+                  }),
+                }),
+              },
+      });
       if (status === "running" || mcpServerName === undefined) return;
       // A script that returns the reference already renders through its own item.
       const returnedPage =
@@ -4004,6 +4067,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       // The gap may have started a pending prompt unseen, so none may set a later wake's boundary.
       for (const state of threads.values()) {
         state.mcp = undefined;
+        state.cua = undefined;
+        state.browserTabs = undefined;
         state.goalFresh = false;
         state.goalRefreshing = false;
         state.goalRevision += 1;
@@ -4224,10 +4289,9 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         policy.runtimeMode === "full-access" && !plan
           ? []
           : yield* pathsFor(thread.directory, plan ? [thread.agent, "plan"] : [thread.agent]);
-      const tools =
-        appThreadId === null
-          ? undefined
-          : (yield* mcpSessions.read(ThreadId.make(appThreadId)))?.tools;
+      const session =
+        appThreadId === null ? undefined : yield* mcpSessions.read(ThreadId.make(appThreadId));
+      const tools = session?.tools;
       const servers = tools?.servers ?? [];
       const prefix =
         appThreadId === null || servers.length === 0
@@ -4247,6 +4311,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             .filter((name) => !mcpServers.includes(name)),
           disabledSkills: tools?.disabledSkills ?? [],
         },
+        session?.cuaDriver !== undefined,
+        session?.browserTabs !== undefined,
       );
     });
 
@@ -4589,6 +4655,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         [
           ...[...threads.values()].flatMap((state) => [
             ...(state.mcp === undefined ? [] : [state.mcp]),
+            ...(state.cua === undefined ? [] : [state.cua]),
+            ...(state.browserTabs === undefined ? [] : [state.browserTabs]),
             ...state.userMcp,
           ]),
           ...strandedUserMcp,
@@ -4720,6 +4788,71 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           yield* Effect.sleep(MCP_TOOL_RELOAD_SETTLE);
         }
       }
+      // Cua Driver and browser tabs follow the same per-directory, per-thread
+      // registration; a changed command (a new Cua daemon socket, another
+      // browser profile) replaces the old entry.
+      const localServers = [
+        {
+          slot: "cua" as const,
+          name: cuaMcpServerName(name),
+          spec:
+            mcpSession?.cuaDriver === undefined
+              ? undefined
+              : McpProviderSession.cuaOpenCodeMcpConfig(mcpSession.cuaDriver),
+          label: "Cua Driver",
+        },
+        {
+          slot: "browserTabs" as const,
+          name: browserTabsMcpServerName(name),
+          spec:
+            mcpSession?.browserTabs === undefined
+              ? undefined
+              : {
+                  command: [mcpSession.browserTabs.command, ...mcpSession.browserTabs.args],
+                  environment: { ...mcpSession.browserTabs.env },
+                },
+          label: "Chrome DevTools MCP",
+        },
+      ];
+      for (const server of localServers) {
+        const spec = state.mcp === undefined ? undefined : server.spec;
+        const wanted =
+          spec === undefined
+            ? undefined
+            : { name: server.name, directory, socket: spec.command.join(" ") };
+        const current = state[server.slot];
+        if (
+          current !== undefined &&
+          (wanted === undefined ||
+            current.directory !== wanted.directory ||
+            current.socket !== wanted.socket)
+        ) {
+          yield* removeMcp(current);
+          state[server.slot] = undefined;
+        }
+        if (spec === undefined || wanted === undefined || state[server.slot] !== undefined)
+          continue;
+        const added = yield* client.mcp
+          .add({
+            server: wanted.name,
+            location: { directory },
+            config: new Mcp.LocalConfig({
+              type: "local",
+              command: spec.command,
+              environment: spec.environment,
+            }),
+          })
+          .pipe(
+            Effect.timeout(INVENTORY_TIMEOUT),
+            Effect.as(true),
+            Effect.catchCause((cause) =>
+              Effect.logWarning(`Could not add ${server.label} to OpenCode.`, cause).pipe(
+                Effect.as(false),
+              ),
+            ),
+          );
+        if (added) state[server.slot] = wanted;
+      }
       yield* prepareUserMcp(state, turnInput.threadId, directory, mcpSession);
       const instructions = [
         buildRuntimeInstructions({
@@ -4727,6 +4860,9 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           harness: "OpenCode",
           model: turnInput.modelSelection.model,
           runtimePolicy: turnInput.runtimePolicy,
+          computerUse: state.cua !== undefined,
+          browserTabs:
+            state.browserTabs === undefined ? undefined : mcpSession?.browserTabs?.browserName,
         }),
         t3OrchestrationSystemPrompt(mcpAvailable, mcpSession?.capabilities?.has("device") === true),
         mcpAvailable
@@ -5668,6 +5804,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             { concurrency: 8 },
           )),
         );
+        if (state.cua !== undefined) yield* removeMcp(state.cua);
+        if (state.browserTabs !== undefined) yield* removeMcp(state.browserTabs);
       }),
       respondToRuntimeRequest: Effect.fn("OpenCode2Adapter.respondToRuntimeRequest")(
         function* (requestInput) {

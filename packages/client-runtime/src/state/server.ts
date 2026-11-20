@@ -1480,6 +1480,11 @@ export function createServerEnvironmentAtoms<R, E>(
       Atom.withLabel(`environment-data:server:usage-model-filter:${environmentId}`),
     ),
   );
+  const computerUseSettingAtom = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make((get) => get(settingsValueAtom(environmentId))?.enableCua ?? false).pipe(
+      Atom.withLabel(`environment-data:server:computer-use-setting:${environmentId}`),
+    ),
+  );
   const providersValueAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => get(configValueAtom(environmentId))?.providers ?? null).pipe(
       Atom.withLabel(`environment-data:server:providers:${environmentId}`),
@@ -1698,6 +1703,17 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:provider-runtime-mode-limits",
       tag: WS_METHODS.serverGetProviderRuntimeModeLimits,
       staleTimeMs: 5_000,
+    }),
+    computerUse: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:computer-use",
+      tag: WS_METHODS.serverCheckComputerUse,
+      refreshTrigger: ({ environmentId }) => computerUseSettingAtom(environmentId),
+    }),
+    /** Browsers on the host and whether Chrome DevTools MCP is installed. */
+    browserTabs: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:browser-tabs",
+      tag: WS_METHODS.serverCheckBrowserTabs,
+      staleTimeMs: 0,
     }),
     traceDiagnostics: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:trace-diagnostics",
@@ -2043,6 +2059,11 @@ export function createServerEnvironmentAtoms<R, E>(
         mode: "singleFlight",
         key: ({ environmentId, input }) => `${environmentId}:${input.instanceId}`,
       },
+    }),
+    runBrowserTabsAction: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:run-browser-tabs-action",
+      tag: WS_METHODS.serverRunBrowserTabsAction,
+      concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
     }),
     signalProcess: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:signal-process",
