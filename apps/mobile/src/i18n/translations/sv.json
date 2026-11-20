@@ -22040,5 +22040,11 @@
   "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
   "6837963e9a802a65": "Nuvarande mapp",
   "5511e975ba69f726": "Dator",
-  "53d1d96a2699764a": "Låt agenter använda appar på de valda miljöernas datorer via Cua Driver. På macOS, ge Tillgänglighet och Skärminspelning på varje värd."
+  "53d1d96a2699764a": "Låt agenter använda appar på de valda miljöernas datorer via Cua Driver. På macOS, ge Tillgänglighet och Skärminspelning på varje värd.",
+  "973a912cdb6d39ac": "That message changed or already started. Your edit is back in the composer.",
+  "7dd6de67356e563e": "That message changed or already started, so the edit was discarded.",
+  "77b004677a155f5a": "Resume",
+  "8035990f31edc199": "Merge queued messages",
+  "0465b551bf1e24eb": "Paused",
+  "c55a0ed9c725e293": "Paused while editing"
 }
