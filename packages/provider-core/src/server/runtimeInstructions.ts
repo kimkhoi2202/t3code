@@ -62,9 +62,10 @@ export function buildRuntimeInstructions(runtime: {
     runtime.pullRequestLinking === false
       ? runtimeInfo
       : `${runtimeInfo}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
-  return [linked + feedback + computerUse + browserTabs, ...(workspace === "" ? [] : [workspace])].join(
-    "\n\n",
-  );
+  return [
+    linked + feedback + computerUse + browserTabs,
+    ...(workspace === "" ? [] : [workspace]),
+  ].join("\n\n");
 }
 
 function toSingleLine(value: string): string {

@@ -36784,5 +36784,21 @@
   "f6bd6b62af945dc5": "Thread Switcher: Previous Recent Thread",
   "c73437a48071f19d": "Delete",
   "afdf5b78e1c57335": "Settled threads",
-  "33074d8b710089f8": "No settled threads in this project."
+  "33074d8b710089f8": "No settled threads in this project.",
+  "42efbd27192d175a": "Continue the queue with this message as it is",
+  "c55a0ed9c725e293": "Paused while editing",
+  "655a73ffb1607680": "Chat: Cite Selection",
+  "184226a01b5e1403": "Thread: Snooze",
+  "62534005d8b4e892": "Thread: Rename",
+  "3ec78f37cc6ec0d3": "Thread: Mark Unread",
+  "8a480a5254ba971a": "Thread: Share with Guest",
+  "39851009ed2b53b4": "Thread: Filter by Project",
+  "573fa26ec8644e38": "Thread: Turn into Project",
+  "2bde637d634db2a1": "Thread: Toggle Auto Settle",
+  "5a6b06e63ff4430a": "Thread: Copy Path",
+  "9e23e47e4f57b576": "Thread: Copy Branch",
+  "76a9328d2854bf54": "Thread: Copy Thread",
+  "6a88dd17b761e453": "Thread: Project Settings",
+  "38f98ce310906fc4": "Thread: Archive",
+  "4f02f12352024898": "Thread: Delete"
 }

@@ -253,6 +253,8 @@ describe("thread menu shortcuts", () => {
     ["thread.delete", "confirm: Delete"],
   ] as const)("%s runs its entry without opening the menu", async (command, effect) => {
     state.granted.add("secondary");
+    // Mark unread needs a finished run to undo.
+    state.latestRun = { status: "completed", completedAt: "2026-01-01T00:00:00.000Z" };
     expect(createMenu().runCommand(command, position)).toBe(true);
     await state.completed.promise;
     expect(state.effects).toEqual([effect]);

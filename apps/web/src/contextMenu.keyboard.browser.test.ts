@@ -3,11 +3,7 @@ import { createElement } from "react";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../test/render";
-import {
-  dismissContextMenu,
-  isContextMenuOpen,
-  showContextMenu,
-} from "./contextMenu";
+import { dismissContextMenu, isContextMenuOpen, showContextMenu } from "./contextMenu";
 import { createLocalApi } from "./localApi";
 
 const items = [

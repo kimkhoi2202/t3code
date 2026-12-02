@@ -583,6 +583,20 @@ const LATE_COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "view.reopenClosed": msg("Reopen Closed Tab"),
   "preview.focusUrl": msg("Preview: Focus URL"),
   "preview.find": msg("Preview: Find on Page"),
+  "chat.citeSelection": msg("Chat: Cite Selection"),
+  "thread.snooze": msg("Thread: Snooze"),
+  "thread.rename": msg("Thread: Rename"),
+  "thread.markUnread": msg("Thread: Mark Unread"),
+  "thread.shareWithGuest": msg("Thread: Share with Guest"),
+  "thread.filterByProject": msg("Thread: Filter by Project"),
+  "thread.turnIntoProject": msg("Thread: Turn into Project"),
+  "thread.toggleAutoSettle": msg("Thread: Toggle Auto Settle"),
+  "thread.copyPath": msg("Thread: Copy Path"),
+  "thread.copyBranch": msg("Thread: Copy Branch"),
+  "thread.copyThread": msg("Thread: Copy Thread"),
+  "thread.projectSettings": msg("Thread: Project Settings"),
+  "thread.archive": msg("Thread: Archive"),
+  "thread.delete": msg("Thread: Delete"),
 };
 
 export function commandLabel(command: KeybindingCommand, resolve: MessageResolver = m): string {

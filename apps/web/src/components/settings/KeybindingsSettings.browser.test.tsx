@@ -22,6 +22,7 @@ vi.mock(import("../../state/use-atom-command"), async (original) => ({
 }));
 vi.mock("./useAvailableSettingsSearchItems", () => ({
   useAvailableSettingsSearchItems: () => [],
+  useHasSecretProvidersEnvironment: () => false,
 }));
 vi.mock(import("./SettingsScopeContext"), async (original) => ({
   ...(await original()),

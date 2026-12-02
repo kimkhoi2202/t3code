@@ -6,6 +6,7 @@ import { SidebarProvider } from "../ui/sidebar";
 
 vi.mock("./useAvailableSettingsSearchItems", () => ({
   useAvailableSettingsSearchItems: () => [],
+  useHasSecretProvidersEnvironment: () => false,
 }));
 
 import { SettingsSidebarNav } from "./SettingsSidebarNav";

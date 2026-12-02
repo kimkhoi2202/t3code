@@ -516,7 +516,9 @@ export function QueuedRunsControl({
                         {/* An edit open elsewhere: on another device, or here before a reload. */}
                         {item.pausedForEdit && item.runId !== null ? (
                           <>
-                            <span className="px-1 text-foreground">Paused while editing</span>
+                            <span className="px-1 text-foreground">
+                              <T>Paused while editing</T>
+                            </span>
                             <SharedTooltipTrigger
                               render={
                                 <Button
@@ -528,9 +530,9 @@ export function QueuedRunsControl({
                                   }}
                                 />
                               }
-                              label="Continue the queue with this message as it is"
+                              label={gt`Continue the queue with this message as it is`}
                             >
-                              Resume
+                              <T>Resume</T>
                             </SharedTooltipTrigger>
                           </>
                         ) : null}

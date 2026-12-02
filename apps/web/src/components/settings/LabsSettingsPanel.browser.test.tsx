@@ -4,12 +4,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "../../index.css";
-import type { ScopedSettingsPatch } from "./scopedSettings";
 
 const state = vi.hoisted(() => ({
   workflowsEnabled: true,
   mixed: false,
-  updateSettings: vi.fn<(patch: ScopedSettingsPatch) => void>(),
+  updateSettings: vi.fn<ReturnType<typeof import("./useScopedSettings").useUpdateScopedSettings>>(),
 }));
 
 vi.mock(import("./useScopedSettings"), async (original) => ({

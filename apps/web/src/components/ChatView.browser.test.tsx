@@ -1500,6 +1500,14 @@ it("a new thread on a branch with changes opens them from thread details", async
       worktreePath: "/workspace/render-43905",
     });
 
+  // This fork starts Thread details closed.
+  useRightPanelStore
+    .getState()
+    .setThreadPanelOpen(
+      scopeThreadRef(ENVIRONMENT_ID, ThreadId.make("thread-43905")),
+      "inline",
+      true,
+    );
   await page.viewport(1400, 900);
   const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
   await router.load();

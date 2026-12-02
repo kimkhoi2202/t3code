@@ -232,6 +232,7 @@ it("stays full while expanded server rows overflow", async () => {
 
 it("stays full while expanded issue rows overflow", async () => {
   using fixture = setup();
+  useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true);
   await using _screen = await render(
     <Card threadRef={threadB} inline fixture={fixture} rows={2} issueListRows={6} />,
   );
@@ -242,6 +243,7 @@ it("stays full while expanded issue rows overflow", async () => {
 
 it("keeps the repository list reachable after Show more expands it", async () => {
   using fixture = setup();
+  useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true);
   for (let index = 1; index <= 30; index++) {
     useThreadRepositoryPinsStore
       .getState()
