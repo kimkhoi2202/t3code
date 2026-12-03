@@ -10,7 +10,7 @@ import { useGT } from "gt-react";
 import { EraserIcon, MoveUpRightIcon, PencilIcon, TypeIcon, Undo2Icon } from "lucide-react";
 import { use, useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 
-import { isContextMenuOpen } from "../../contextMenuFallback";
+import { isContextMenuOpen } from "../../contextMenu";
 import { createCanvas, readImageColorSpace } from "../../lib/imageCanvas";
 import { encodeCanvas } from "../../lib/imageCompression";
 import { cn, isMacPlatform } from "~/lib/utils";

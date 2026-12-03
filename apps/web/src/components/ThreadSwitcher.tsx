@@ -132,7 +132,7 @@ function ThreadSwitcherPopup(props: {
   }, [index]);
 
   return (
-    <CommandDialogPopup aria-label={gt("Switch thread")} className="max-w-md">
+    <CommandDialogPopup aria-label={gt`Switch thread`} className="max-w-md">
       <Command mode="none">
         <CommandPanel
           ref={panelRef}
@@ -158,7 +158,7 @@ function ThreadSwitcherPopup(props: {
                 ? [
                     {
                       value: "recent-threads",
-                      label: gt("Recent", { $context: "recently used threads" }),
+                      label: gt({ context: "recently used threads" })`Recent`,
                       items,
                     },
                   ]
@@ -167,7 +167,7 @@ function ThreadSwitcherPopup(props: {
             highlightedItemValue={items[index]?.value ?? null}
             isActionsOnly={false}
             keybindings={keybindings}
-            emptyStateMessage={gt("No recent threads")}
+            emptyStateMessage={gt`No recent threads`}
             onExecuteItem={(item) => {
               onClose();
               if (item.kind === "action") void item.run();

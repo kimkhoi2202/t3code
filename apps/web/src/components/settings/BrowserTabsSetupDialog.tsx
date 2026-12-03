@@ -52,7 +52,7 @@ export function BrowserTabsSetupDialog({
     const installed = await onFinish().catch(() => false);
     setInstalling(false);
     if (installed) onClose();
-    else setError(gt("Chrome DevTools MCP did not install. Try again."));
+    else setError(gt`Chrome DevTools MCP did not install. Try again.`);
   };
 
   return (
@@ -107,9 +107,7 @@ export function BrowserTabsSetupDialog({
                       variant="outline"
                       onClick={() => copyToClipboard(browser.inspectUrl, browser.inspectUrl)}
                     >
-                      {isCopied && copiedUrl === browser.inspectUrl
-                        ? gt("Copied")
-                        : gt("Copy link")}
+                      {isCopied && copiedUrl === browser.inspectUrl ? gt`Copied` : gt`Copy link`}
                     </Button>
                   )}
                 </div>
@@ -124,17 +122,17 @@ export function BrowserTabsSetupDialog({
         </DialogPanel>
         <DialogFooter>
           <Button variant="ghost" disabled={installing} onClick={onClose}>
-            {gt("Finish later")}
+            {gt`Finish later`}
           </Button>
           <Button variant="outline" disabled={installing} onClick={onRefresh}>
-            {gt("Check again")}
+            {gt`Check again`}
           </Button>
           <Button
             disabled={!ready || installing}
             aria-busy={installing}
             onClick={() => void finish()}
           >
-            {installing ? gt("Installing…") : gt("Done")}
+            {installing ? gt`Installing…` : gt`Done`}
           </Button>
         </DialogFooter>
       </DialogPopup>

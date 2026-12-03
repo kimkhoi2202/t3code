@@ -123,23 +123,23 @@ export function ProjectSettledThreadsDialog(props: {
     const clicked = await settlePromise(() =>
       api.contextMenu.show(
         [
-          { id: "open", label: gt("Open thread"), icon: "message-square" },
+          { id: "open", label: gt`Open thread`, icon: "message-square" },
           {
             id: "unsettle",
-            label: gt("Un-settle thread"),
+            label: gt`Un-settle thread`,
             icon: "circle-check",
             disabled: !canOperate,
           },
           {
             id: "archive",
-            label: gt("Archive thread"),
+            label: gt`Archive thread`,
             icon: "archive",
             disabled: !canOperate || !threadRuntimeCanArchive(thread.runtime),
             separatorBefore: true,
           },
           {
             id: "delete",
-            label: gt("Delete", { $context: "verb" }),
+            label: gt({ context: "verb" })`Delete`,
             icon: "trash",
             destructive: true,
             disabled: !canOperate,
@@ -159,15 +159,15 @@ export function ProjectSettledThreadsDialog(props: {
       case "archive": {
         if (confirmThreadArchive) {
           const confirmed = await settlePromise(() =>
-            api.dialogs.confirm(gt('Archive thread "{title}"?', { title: thread.title })),
+            api.dialogs.confirm(gt`Archive thread "${{ title: thread.title }}"?`),
           );
           if (confirmed._tag === "Failure" || !confirmed.value) return;
         }
-        reportFailure(await archiveThread(threadRef), gt("Failed to archive thread"));
+        reportFailure(await archiveThread(threadRef), gt`Failed to archive thread`);
         return;
       }
       case "delete":
-        reportFailure(await confirmAndDeleteThread(threadRef), gt("Failed to delete thread"));
+        reportFailure(await confirmAndDeleteThread(threadRef), gt`Failed to delete thread`);
         return;
     }
   };
@@ -230,10 +230,10 @@ export function ProjectSettledThreadsDialog(props: {
             >
               {shelf.loading ? <Spinner size="sm" tone="muted" /> : <ChevronDownIcon aria-hidden />}
               {shelf.loading
-                ? gt("Loading")
+                ? gt`Loading`
                 : shelf.failed
-                  ? gt("Could not load older threads. Retry")
-                  : gt("Show {count} more", { count: Math.min(hiddenCount, PAGE_COUNT) })}
+                  ? gt`Could not load older threads. Retry`
+                  : gt`Show ${{ count: Math.min(hiddenCount, PAGE_COUNT) }} more`}
             </Button>
           ) : null}
         </DialogPanel>

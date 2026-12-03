@@ -219,7 +219,6 @@ export const ChatHeader = memo(function ChatHeader({
     onFind: onFindInThread,
     canShareWithGuest,
   });
-  const titleButtonRef = useRef<HTMLButtonElement | null>(null);
   const titleMenuPosition = () => {
     // Renaming swaps the title button for an input.
     const rect = (
